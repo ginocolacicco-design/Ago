@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AgopunturaAA">
+<meta name="theme-color" content="#0a0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Agopuntura Addominale – Calcolatore Punti, Protocolli, Profondità">
+<title>🐢 Agopuntura Addominale</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐢</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230a0d14' width='100' height='100' rx='20'/><text x='50' y='68' font-size='55' text-anchor='middle'>🐢</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#0a0d14;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;color:#d0d8e0;touch-action:pan-y}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1e2636;border-radius:3px}
+input:focus,textarea:focus{outline:none;border-color:#3498db!important;box-shadow:0 0 0 3px #3498db25!important}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
+@keyframes ripple{from{transform:scale(1);opacity:.5}to{transform:scale(2.5);opacity:0}}
+.fade-up{animation:fadeUp .35s ease-out both}
+.safe-top{padding-top:env(safe-area-inset-top,0px)}
+.safe-bottom{padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const{useState,useMemo,useCallback,useEffect,useRef}=React;
+
+/* ══════ DATA ══════ */
+const PI={
+REN12:{name:"Ren 12 (Zhongwan)",s:"Ren 12",d:"4 cun sopra – Mu Stomaco. Testa tartaruga: testa, cervello, organi di senso.",a:"Bocca / area facciale",dp:{h:"0.1–0.2 cun: organi senso, pelle",m:"0.1–0.3 cun: cefalea frontale",t:"~0.4 cun: cefalea occipitale"},c:"#E74C3C"},
+REN11:{name:"Ren 11 (Jianli)",s:"Ren 11",d:"3 cun sopra – Equiv. Du 16. Gola superiore e C1.",a:"Gola sup. / Du 16",dp:{h:"0.1–0.2 cun: gola frontale",m:"0.3–0.5 cun: C1",t:"⚠️ Max 0.5 cun!"},c:"#E74C3C"},
+REN10:{name:"Ren 10 (Xiawan)",s:"Ren 10",d:"2 cun sopra – Equiv. C7/Du 14. Gola inferiore.",a:"Gola inf. / Du 14",dp:{h:"0.1–0.3 cun: gola, collo",m:"0.3–0.5 cun: cervicali",t:"0.5–0.7 cun: Wind Heat"},c:"#E74C3C"},
+REN9:{name:"Ren 9 (Shuifen)",s:"Ren 9",d:"1 cun sopra – Equiv. T7. Landmark St 24. Gonfiore acuto.",a:"Livello T7",dp:{h:"0.4–0.5 cun: Huato Jiaji",m:"0.5 cun: T7",t:"0.6–1.0 cun: lombalgia acuta"},c:"#E74C3C"},
+REN8:{name:"Ren 8 (Shenque)",s:"Ren 8",d:"Centro ombelico – T10. MAI AGO. Solo moxa indiretta.",a:"Livello T10",dp:{h:"❌ NON SI AGO",m:"Moxa indiretta",t:"Sale marino + zenzero"},c:"#FFD700"},
+REN7:{name:"Ren 7 (Yinjiao)",s:"Ren 7",d:"1 cun sotto – T12. Landmark St 26 (anca).",a:"Livello T12",dp:{h:"Superficiale: anca frontale",m:"0.3–0.5 cun: T12",t:""},c:"#3498DB"},
+REN6:{name:"Ren 6 (Qihai)",s:"Ren 6",d:"1.5 cun sotto – Mare del Qi. L1.",a:"Livello L1",dp:{h:"0.5–1.0 cun: vertebrali",m:"1.0–1.5 cun: tonif. Milza/Reni",t:""},c:"#3498DB"},
+REN5:{name:"Ren 5 (Shimen)",s:"Ren 5",d:"2 cun sotto – Livello caviglia Ab 6.",a:"Livello L2-L3",dp:{h:"0.3–0.5 cun",m:"0.5–1.0 cun",t:""},c:"#3498DB"},
+REN4:{name:"Ren 4 (Guanyuan)",s:"Ren 4",d:"3 cun sotto – Porta Qi Originale. L4-L5.",a:"Livello L4/L5",dp:{h:"0.4–1.0 cun: lombari",m:"1.0–1.2 cun: tonif. Reni",t:"Superficiale sotto: genitali"},c:"#3498DB"},
+REN3:{name:"Ren 3 (Zhongji)",s:"Ren 3",d:"4 cun sotto – Mu Vescica. Coccige.",a:"Coccige",dp:{h:"0.3–0.5 cun",m:"0.5–1.0 cun",t:""},c:"#3498DB"},
+ST25:{name:"St 25 (Tianshu)",s:"St 25",d:"2 cun lat. – Mu Intestino Crasso. Regola 3 Jiao.",a:"Est-Ovest",dp:{h:"0.3–0.5 cun: spasmo",m:"0.5–1.0 cun: regol. Jiao",t:""},c:"#E67E22"},
+ST24:{name:"St 24 (Huaroumen)",s:"St 24",d:"Spalla – 1 cun sup. a St 25, liv. Ren 9.",a:"Punto Spalla",dp:{h:"0.1–0.3 cun: spalla front.",m:"0.3–0.5 cun: spalla post.",t:"0.5–1.0 cun: regolatorio"},c:"#E67E22"},
+ST26:{name:"St 26 (Wailing)",s:"St 26",d:"Anca – 1 cun inf. a St 25, liv. Ren 7.",a:"Punto Anca",dp:{h:"0.1–0.3 cun: anca front.",m:"0.3–0.5 cun: anca post. (GB 30)",t:"0.5–1.0 cun: regolatorio"},c:"#E67E22"},
+SP15:{name:"Sp 15 (Daheng)",s:"Sp 15",d:"4 cun lat. – Milza, Umidità, muscoli.",a:"Bordo retto addominale",dp:{h:"0.3–0.5 cun: spasmo dorsale",m:"0.5–1.0 cun: Umidità, artic.",t:""},c:"#27AE60"},
+KI16:{name:"Ki 16 (Huangshu)",s:"Ki 16",d:"½ cun univ. laterale a Ren 8.",a:"Merid. Rene – ombelico",dp:{h:"0.3–0.5 cun",m:"0.5–1.0 cun",t:""},c:"#8E44AD"},
+KI17:{name:"Ki 17 (Shangqu)",s:"Ki 17",d:"½ cun univ. lat. a Ren 10. Collo/trapezio.",a:"Livello C7",dp:{h:"0.1–0.3 cun: collo front.",m:"0.3–0.4 cun: trapezio",t:"0.4–0.5 cun: Huato Jiaji"},c:"#8E44AD"},
+KI18:{name:"Ki 18 (Shiguan)",s:"Ki 18",d:"½ cun univ. lat. a Ren 11. Collo, gola.",a:"Livello C1",dp:{h:"0.1–0.2 cun: gola front.",m:"0.3–0.4 cun: GB 20",t:""},c:"#8E44AD"},
+KI19:{name:"Ki 19 (Yindu)",s:"Ki 19",d:"½ cun univ. lat. a Ren 12. Testa, bocca, mandibola.",a:"Livello bocca",dp:{h:"0.1–0.2 cun: denti, cefalea front.",m:"0.2–0.3 cun: mandibola",t:"0.3–0.4 cun: cefalea occip."},c:"#8E44AD"},
+AB1:{name:"Ab 1 (Gomito)",s:"Ab 1",d:"Gomito / Feng Shi Dian. ½ cun sup.+lat. a St 24.",a:"Gomito",dp:{h:"0.1–0.3 cun: epicondilite",m:"0.3–0.5 cun: profondo",t:"1.0–1.5 cun: Bi Syndrome"},c:"#F39C12"},
+AB2:{name:"Ab 2 (Polso)",s:"Ab 2",d:"Polso. ½ cun inf.+lat. ad Ab 1.",a:"Polso",dp:{h:"0.1–0.3 cun: tunnel carpale",m:"0.3–0.5 cun: profondo",t:"1.0–1.5 cun: Bi Syndrome"},c:"#F39C12"},
+AB3:{name:"Ab 3 (Pollice)",s:"Ab 3",d:"Pollice. 1 cun sup. ad Ab 2.",a:"Pollice",dp:{h:"0.1–0.3: pollice, mano",m:"",t:""},c:"#F39C12"},
+AB4:{name:"Ab 4 (Ginocchio)",s:"Ab 4",d:"Ginocchio lat. ½ cun inf.+lat. a St 26.",a:"Ginocchio lat.",dp:{h:"0.1–0.3 cun: gin. lat.",m:"0.3–0.5 cun: profondo",t:"1.0–1.5 cun: Bi Syndrome"},c:"#1ABC9C"},
+AB5:{name:"Ab 5 (Gin. med.)",s:"Ab 5",d:"Ginocchio mediale. 0.5–1 cun med. ad Ab 4.",a:"Ginocchio med.",dp:{h:"0.1–0.3 cun",m:"0.3–0.5 cun",t:""},c:"#1ABC9C"},
+AB6:{name:"Ab 6 (Caviglia)",s:"Ab 6",d:"Caviglia. ½ cun inf.+lat. ad Ab 4.",a:"Caviglia",dp:{h:"0.1–0.3 cun: caviglia",m:"0.3–0.5 cun",t:"1.0–1.5 cun: Bi Syndrome"},c:"#1ABC9C"},
+AB7:{name:"Ab 7 (Qipang)",s:"Ab 7",d:"½ cun univ. lat. a Ren 6. Inizio sacro.",a:"Sacro / L1",dp:{h:"0.3–0.5 cun",m:"0.5–1.0 cun",t:""},c:"#8E44AD"},
+};
+
+const PR=[
+{id:"bqh",n:"Riportare il Qi a Casa",ne:"Bringing Qi Home",cat:"base",pts:["REN12","REN10","REN6","REN4"],dep:"0.5–1.0 cun",fn:"Promuove Qi post-natale per rinforzare pre-natale. Nutre ossa, muscoli, tendini.",ind:"Base 85-90% trattamenti.",nt:"Ren 12=Mu Stomaco; Ren 10=Milza; Ren 6=Mare Qi; Ren 4=Porta Qi."},
+{id:"he",n:"Cielo e Terra",ne:"Heaven & Earth",cat:"base",pts:["REN12","REN4"],dep:"0.5–1.0 cun",fn:"Rinvigorisce Milza, tonifica Reni. Bilancia Cuore-Reni.",ind:"Deficienza, ansia, paura.",nt:"Minimalista, forte effetto calmante."},
+{id:"fg",n:"Quattro Porte",ne:"Four Gates",cat:"base",pts:["ST24","ST24","ST26","ST26"],dep:"0.5–1.0 cun",fn:"Regola Qi/Sangue, distribuisce alle estremità.",ind:"Pressione alta, ansia, stress, post-ictus.",nt:"St 24→arti sup; St 26→arti inf. Bilaterale."},
+{id:"di",n:"Diamante",ne:"Diamond",cat:"base",pts:["REN12","ST25","ST25","REN4"],dep:"0.5–1.0 cun",fn:"Circolazione Qi/Sangue. Rinvigorisce Milza e Rene.",ind:"Prescrizione frequente.",nt:"St 25 connette Est-Ovest."},
+{id:"to",n:"Tonificazione + Immunità",ne:"General Tonification",cat:"base",pts:["REN12","REN10","REN6","REN4","ST24","ST24","ST26","ST26"],dep:"0.5–1.0 cun",fn:"Riportare Qi + Quattro Porte. Immunità.",ind:"Boost immunitario, emotivi.",nt:"8 punti bilaterali."},
+{id:"sq",n:"Regolare Qi Milza",ne:"Spleen Qi",cat:"base",pts:["SP15","SP15"],dep:"0.5–1.0 cun",fn:"Elimina Umidità, nutre muscoli, lubrifica artic.",ind:"Spasmo dorsale, gonfiore.",nt:"Bilaterale."},
+{id:"mj",n:"Armonizzare Jiao Medio",ne:"Middle Jiao",cat:"base",pts:["ST25","ST25","SP15","SP15"],dep:"0.5–1.0 cun",fn:"Armonizza Jiao Medio, digestione.",ind:"Digestione, obesità.",nt:"4 punti bilaterali."},
+{id:"rh",n:"Reumatismo",ne:"Rheumatism",cat:"pain",pts:["AB1","AB1","AB2","AB2","AB4","AB4","AB6","AB6"],dep:"1.0–1.5 cun (Ba Gua)",fn:"Drena meridiani. Elimina Vento/Umidità.",ind:"Bi Syndrome, artrite.",nt:"Solo inf: Ab4+Ab6. Solo sup: Ab1+Ab2. +Sp15 se acuto."},
+{id:"sh",n:"Dolore Spalla",ne:"Shoulder",cat:"pain",pts:["REN12","REN10","REN6","REN4","ST24","KI17","AB1"],dep:"Ren: 0.5–1.0; St 24: 0.1–0.5",fn:"Riportare Qi + spalla + Ki 17 controlat.",ind:"Spalla congelata, dolore braccio.",nt:"Ki 17 controlat. Ahshi intorno St 24."},
+{id:"sc",n:"Sciatica",ne:"Sciatica",cat:"pain",pts:["REN12","REN10","REN6","REN4","ST25","ST25","AB7","ST26","AB4","AB6"],dep:"Ren: 0.5–1.0; Arti: variabile",fn:"Riportare Qi + circuito gamba.",ind:"Sciatica, lombare irradiato.",nt:"Ab 7 lato opposto. Ren 9 se acuto."},
+{id:"lu",n:"Lombalgia / Ernia",ne:"Lumbar",cat:"pain",pts:["REN12","REN10","REN6","REN4","ST25","ST25","SP15","SP15"],dep:"Ren: 0.5–1.0; Sp 15: spasmo",fn:"Riportare Qi + St 25 riallinea + Sp 15.",ind:"Lombalgia, ernia, colpo strega.",nt:"Ren 9 se acuto. Ahshi Ren-Ki."},
+{id:"hd",n:"Cefalea",ne:"Headache",cat:"pain",pts:["REN12","REN10","REN6","REN4"],dep:"Ren 12: 0.1–0.3/~0.4",fn:"Riportare Qi + Ahshi sopra Ren 12.",ind:"Cefalea front/occip/temporale.",nt:"Ki 19 per mandibola/denti."},
+{id:"wr",n:"Polso / Tunnel Carpale",ne:"Wrist",cat:"pain",pts:["REN12","REN10","REN6","REN4","KI17","ST24","AB1","AB2"],dep:"Ab 2: 0.1–0.3 cun",fn:"Riportare Qi + Ki 17 + arto sup.",ind:"Tunnel carpale, RSI.",nt:"Triangolare intorno Ab 2."},
+{id:"kn",n:"Ginocchio",ne:"Knee",cat:"pain",pts:["REN6","REN4","SP15","SP15","ST26","AB4","AB5"],dep:"Ab 4: 0.1–0.5",fn:"Ren 6+4 + Sp 15 + punti gamba.",ind:"Ginocchio lat. e mediale.",nt:"Ab 7 controlat. Ren 9 se acuto."},
+{id:"an",n:"Caviglia / Piede",ne:"Ankle/Foot",cat:"pain",pts:["REN6","REN4","SP15","SP15","ST26","AB4","AB6"],dep:"Ab 6: 0.1–0.3",fn:"Come sciatica fino caviglia.",ind:"Distorsione, fascite, nevralgia.",nt:"Ahshi inf/med ad Ab 6, raggio 0.5 cun."},
+];
+
+const CATS=[
+{k:"ren_s",l:"Ren Mai – Superiore",ids:["REN12","REN11","REN10","REN9","REN8"],c:"#E74C3C"},
+{k:"ren_i",l:"Ren Mai – Inferiore",ids:["REN7","REN6","REN5","REN4","REN3"],c:"#3498DB"},
+{k:"hor",l:"Punti Orizzontali",ids:["KI16","ST25","SP15"],c:"#E67E22"},
+{k:"kid",l:"Meridiano Rene",ids:["KI19","KI18","KI17","AB7"],c:"#8E44AD"},
+{k:"up",l:"Arto Superiore",ids:["ST24","AB1","AB2","AB3"],c:"#F39C12"},
+{k:"lo",l:"Arto Inferiore",ids:["ST26","AB4","AB5","AB6"],c:"#1ABC9C"},
+];
+
+function calc(x2n,n2p,f2n){const u=x2n/8,l=n2p/5,h=f2n/6,uh=h/4,s25=h*2,s15=h*4,ki=uh;return{pts:{REN12:{v:-(u*4),la:0},REN11:{v:-(u*3),la:0},REN10:{v:-(u*2),la:0},REN9:{v:-u,la:0},REN8:{v:0,la:0},REN7:{v:l,la:0},REN6:{v:l*1.5,la:0},REN5:{v:l*2,la:0},REN4:{v:l*3,la:0},REN3:{v:l*4,la:0},ST25:{v:0,la:s25},SP15:{v:0,la:s15},KI16:{v:0,la:ki},ST24:{v:-u,la:s25},ST26:{v:l,la:s25},KI17:{v:-(u*2),la:ki},KI18:{v:-(u*3),la:ki},KI19:{v:-(u*4),la:ki},AB1:{v:-(u*1.5),la:s25+uh},AB2:{v:-u,la:s25+uh*2},AB3:{v:-(u*2),la:s25+uh*2},AB4:{v:l*1.5,la:s25+uh},AB5:{v:l*1.5,la:s25},AB6:{v:l*2,la:s25+uh*2},AB7:{v:l*1.5,la:ki}},u,l,h,uh,s25,s15,ki};}
+
+const f1=v=>v.toFixed(1),f0=v=>(v*10).toFixed(0);
+
+/* ══════ MOBILE SVG MAP ══════ */
+function MMap({data,sel,onSel,hl}){
+const{pts,u,l,h,uh,s25,s15}=data;
+const W=400,H=500,cx=W/2,nY=200,sc=10.5;
+const xy=(vv,la,s="left")=>({x:cx+(s==="right"?-1:1)*la*sc,y:nY+vv*sc});
+const isHl=id=>hl&&hl.includes(id);
+
+const dot=(id,s="left")=>{const p=pts[id];if(!p)return null;const{x,y}=xy(p.v,p.la,s);const inf=PI[id];const isSel=sel===id;const ih=isHl(id);const r=isSel?8:ih?6.5:5;
+return(<g key={`${id}-${s}`} onClick={()=>onSel(id)} style={{cursor:"pointer"}}><circle cx={x} cy={y} r={r+8} fill="transparent"/><circle cx={x} cy={y} r={r} fill={isSel||ih?inf.c:"transparent"} stroke={inf.c} strokeWidth={isSel?3:ih?2.2:1.5} opacity={isSel||ih?1:0.6}/>{isSel&&<circle cx={x} cy={y} r={r+6} fill="none" stroke={inf.c} strokeWidth={1.2} opacity={.4}><animate attributeName="r" from={r+4} to={r+14} dur="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" from=".5" to="0" dur="1.5s" repeatCount="indefinite"/></circle>}</g>);};
+
+const lb=(id,s="left")=>{const p=pts[id];if(!p)return null;const{x,y}=xy(p.v,p.la,s);const inf=PI[id];const isSel=sel===id;const ih=isHl(id);
+if(p.la===0)return <text key={`l-${id}`} x={x-38} y={y+4} fontSize="8" fill={isSel||ih?inf.c:"#4a5568"} fontFamily="'JetBrains Mono',monospace" textAnchor="end" fontWeight={isSel||ih?700:400}>{inf.s}</text>;
+const ox=s==="left"?10:-10;return <text key={`l-${id}-${s}`} x={x+ox} y={y+3.5} fontSize="7.5" fill={isSel||ih?inf.c:"#4a5568"} fontFamily="'JetBrains Mono',monospace" textAnchor={s==="left"?"start":"end"} fontWeight={isSel||ih?700:400}>{id.startsWith("AB")?id:inf.s}</text>;};
+
+const mid=["REN12","REN11","REN10","REN9","REN8","REN7","REN6","REN5","REN4","REN3"];
+const bil=["ST25","SP15","KI16","ST24","ST26","KI17","KI18","KI19","AB1","AB2","AB3","AB4","AB5","AB6","AB7"];
+const xY=nY-u*8*sc,pY=nY+l*5*sc;
+
+return(<svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block",touchAction:"pan-y"}}>
+<defs><radialGradient id="mbg" cx="50%" cy="38%" r="55%"><stop offset="0%" stopColor="#141a28"/><stop offset="100%" stopColor="#0a0d14"/></radialGradient></defs>
+<rect width={W} height={H} fill="url(#mbg)" rx="12"/>
+<ellipse cx={cx} cy={(nY+xY)/2+18} rx={s15*sc+h*2*sc-6} ry={(pY-xY)/2+18} fill="none" stroke="#1a2030" strokeWidth=".8" strokeDasharray="3 3"/>
+<line x1={cx} y1={xY-8} x2={cx} y2={pY+8} stroke="#1e2a3c" strokeWidth=".5" strokeDasharray="3 3"/>
+<line x1={40} y1={nY} x2={W-40} y2={nY} stroke="#1e2a3c" strokeWidth=".5" strokeDasharray="3 3"/>
+<text x={cx} y={xY-10} textAnchor="middle" fontSize="8" fill="#3a4558" fontFamily="'JetBrains Mono',monospace" fontWeight="600">XIFOIDE</text>
+<text x={cx} y={pY+16} textAnchor="middle" fontSize="8" fill="#3a4558" fontFamily="'JetBrains Mono',monospace" fontWeight="600">PUBE</text>
+<circle cx={cx} cy={nY} r={10} fill="none" stroke="#FFD700" strokeWidth="1" opacity=".3"/>
+<circle cx={cx} cy={nY} r={2.5} fill="#FFD700" opacity=".4"/>
+{["left","right"].map(s=>{const sh=xy(pts.ST24.v,pts.ST24.la,s),el=xy(pts.AB1.v,pts.AB1.la,s),wr=xy(pts.AB2.v,pts.AB2.la,s),hp=xy(pts.ST26.v,pts.ST26.la,s),kn=xy(pts.AB4.v,pts.AB4.la,s),an=xy(pts.AB6.v,pts.AB6.la,s);return<g key={s}><polyline points={`${sh.x},${sh.y} ${el.x},${el.y} ${wr.x},${wr.y}`} fill="none" stroke="#F39C12" strokeWidth=".5" opacity=".2" strokeDasharray="3 2"/><polyline points={`${hp.x},${hp.y} ${kn.x},${kn.y} ${an.x},${an.y}`} fill="none" stroke="#1ABC9C" strokeWidth=".5" opacity=".2" strokeDasharray="3 2"/></g>;})}
+{mid.map(id=><g key={id}>{dot(id)}{lb(id)}</g>)}
+{bil.map(id=><g key={`b-${id}`}>{dot(id,"left")}{dot(id,"right")}{lb(id,"left")}{lb(id,"right")}</g>)}
+</svg>);}
+
+/* ══════ BOTTOM SHEET POINT DETAIL ══════ */
+function PtSheet({pid,data,onClose}){
+if(!pid)return null;
+const inf=PI[pid],p=data.pts[pid];
+return(<div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:100,animation:"fadeUp .25s ease-out"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+<div style={{background:"#111820",borderTop:`3px solid ${inf.c}`,borderRadius:"20px 20px 0 0",padding:"16px 20px",paddingBottom:"calc(20px + env(safe-area-inset-bottom, 0px))",maxHeight:"55vh",overflow:"auto",boxShadow:"0 -10px 40px #00000088"}}>
+<div style={{width:36,height:4,borderRadius:2,background:"#2a3548",margin:"0 auto 14px"}}/>
+<div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+<div style={{width:14,height:14,borderRadius:"50%",background:inf.c,boxShadow:`0 0 8px ${inf.c}66`,flexShrink:0}}/>
+<div style={{fontSize:17,fontWeight:700,color:"#e8ecf0",fontFamily:"'JetBrains Mono',monospace"}}>{inf.name}</div>
+<button onClick={onClose} style={{marginLeft:"auto",background:"#1e2636",border:"none",borderRadius:20,width:32,height:32,color:"#6a7888",fontSize:16,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+</div>
+<div style={{color:"#8a95a0",fontSize:13,lineHeight:1.5,marginBottom:8}}>{inf.d}</div>
+<div style={{color:"#5a6878",fontSize:11,marginBottom:14}}>Anatomia: {inf.a}</div>
+
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
+<div style={{background:"#181f2c",borderRadius:10,padding:"10px 14px"}}><div style={{color:"#5a6878",fontSize:10,letterSpacing:1,textTransform:"uppercase",marginBottom:4,fontFamily:"'JetBrains Mono',monospace"}}>Verticale</div><div style={{color:"#e8ecf0",fontSize:22,fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>{p.v===0?"0":`${p.v>0?"+":""}${f1(p.v)}`}<span style={{fontSize:11,color:"#5a6878",marginLeft:4}}>cm</span></div><div style={{color:"#3a4558",fontSize:11,fontFamily:"'JetBrains Mono',monospace"}}>{f0(p.v)} mm</div></div>
+<div style={{background:"#181f2c",borderRadius:10,padding:"10px 14px"}}><div style={{color:"#5a6878",fontSize:10,letterSpacing:1,textTransform:"uppercase",marginBottom:4,fontFamily:"'JetBrains Mono',monospace"}}>Laterale</div><div style={{color:"#e8ecf0",fontSize:22,fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>{p.la===0?"0":f1(p.la)}<span style={{fontSize:11,color:"#5a6878",marginLeft:4}}>cm</span></div><div style={{color:"#3a4558",fontSize:11,fontFamily:"'JetBrains Mono',monospace"}}>{p.la===0?"0":f0(p.la)} mm</div></div>
+</div>
+
+<div style={{background:"#181f2c",borderRadius:10,padding:"12px 14px"}}>
+<div style={{fontSize:12,fontWeight:700,letterSpacing:1,color:"#d0d8e0",marginBottom:8,fontFamily:"'JetBrains Mono',monospace"}}>⬇ PROFONDITÀ</div>
+{inf.dp.h&&<div style={{display:"flex",gap:8,alignItems:"flex-start",marginBottom:6}}><span style={{background:"#F1C40F22",color:"#F1C40F",borderRadius:6,padding:"2px 8px",fontSize:10,fontWeight:700,flexShrink:0,fontFamily:"'JetBrains Mono',monospace"}}>Cielo</span><span style={{color:"#b0b8c0",fontSize:12,lineHeight:1.4}}>{inf.dp.h}</span></div>}
+{inf.dp.m&&<div style={{display:"flex",gap:8,alignItems:"flex-start",marginBottom:6}}><span style={{background:"#E67E2222",color:"#E67E22",borderRadius:6,padding:"2px 8px",fontSize:10,fontWeight:700,flexShrink:0,fontFamily:"'JetBrains Mono',monospace"}}>Uomo</span><span style={{color:"#b0b8c0",fontSize:12,lineHeight:1.4}}>{inf.dp.m}</span></div>}
+{inf.dp.t&&<div style={{display:"flex",gap:8,alignItems:"flex-start"}}><span style={{background:"#E74C3C22",color:"#E74C3C",borderRadius:6,padding:"2px 8px",fontSize:10,fontWeight:700,flexShrink:0,fontFamily:"'JetBrains Mono',monospace"}}>Terra</span><span style={{color:"#b0b8c0",fontSize:12,lineHeight:1.4}}>{inf.dp.t}</span></div>}
+</div>
+</div></div>);}
+
+/* ══════ PROTOCOLS TAB ══════ */
+function ProtoTab({onSel,selP}){
+const[open,setOpen]=useState(null);
+return(<div style={{paddingBottom:20}}>
+{[{k:"base",l:"Prescrizioni Base",c:"#E74C3C"},{k:"pain",l:"Condizioni Dolorose",c:"#3498DB"}].map(cat=>(<div key={cat.k} style={{marginBottom:20}}>
+<div style={{fontSize:12,fontWeight:700,color:cat.c,letterSpacing:2,textTransform:"uppercase",padding:"8px 0",borderBottom:`2px solid ${cat.c}33`,marginBottom:8,fontFamily:"'JetBrains Mono',monospace"}}>{cat.l}</div>
+{PR.filter(p=>p.cat===cat.k).map(pr=>{const isOpen=open===pr.id;const isSel=selP?.id===pr.id;return(<div key={pr.id} style={{marginBottom:8,borderRadius:12,background:isSel?"#131a28":"#0e1420",border:isSel?`1.5px solid ${cat.c}44`:"1.5px solid #181f2c",overflow:"hidden"}}>
+<div onClick={()=>{setOpen(isOpen?null:pr.id);}} style={{padding:"14px 16px",cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+<div><div style={{fontSize:14,fontWeight:600,color:"#e0e4e8"}}>{pr.n}</div><div style={{fontSize:11,color:"#4a5568",marginTop:2}}>{pr.ne}</div></div>
+<span style={{color:"#4a5568",fontSize:20,transform:isOpen?"rotate(180deg)":"rotate(0)",transition:"transform .2s",display:"inline-block",flexShrink:0,marginLeft:8}}>▾</span>
+</div>
+{isOpen&&<div style={{padding:"0 16px 14px"}} className="fade-up">
+<div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>{[...new Set(pr.pts)].map((pid,i)=>{const inf=PI[pid];const cnt=pr.pts.filter(p=>p===pid).length;return<span key={`${pid}-${i}`} style={{padding:"4px 10px",borderRadius:20,background:`${inf.c}18`,border:`1px solid ${inf.c}44`,color:inf.c,fontSize:11,fontWeight:600,fontFamily:"'JetBrains Mono',monospace"}}>{inf.s}{cnt>1?" ×2":""}</span>;})}</div>
+<div style={{fontSize:13,lineHeight:1.6,color:"#8a95a0",marginBottom:6}}><b style={{color:"#d0d8e0"}}>Funzione:</b> {pr.fn}</div>
+<div style={{fontSize:13,lineHeight:1.6,color:"#8a95a0",marginBottom:6}}><b style={{color:"#d0d8e0"}}>Indicazioni:</b> {pr.ind}</div>
+<div style={{fontSize:13,lineHeight:1.6,color:"#F1C40F",marginBottom:6}}><b style={{color:"#d0d8e0"}}>Profondità:</b> {pr.dep}</div>
+<div style={{fontSize:11,lineHeight:1.5,color:"#5a6878",fontStyle:"italic",marginBottom:12}}>{pr.nt}</div>
+<button onClick={e=>{e.stopPropagation();onSel(isSel?null:pr);}} style={{width:"100%",padding:"12px",borderRadius:10,background:isSel?"#E74C3C22":"#3498DB18",border:`1.5px solid ${isSel?"#E74C3C":"#3498DB"}44`,color:isSel?"#E74C3C":"#3498DB",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"'JetBrains Mono',monospace"}}>{isSel?"✕ Deseleziona":"✓ Seleziona Protocollo"}</button>
+</div>}
+</div>);})}
+</div>))}
+
+<div style={{padding:16,background:"#0e1420",borderRadius:12,border:"1.5px solid #1e2636"}}>
+<div style={{fontSize:12,fontWeight:700,color:"#F1C40F",letterSpacing:1,marginBottom:10,fontFamily:"'JetBrains Mono',monospace"}}>METODI AGO SUPPLEMENTARI</div>
+{[["Triangolare","3 aghi, 0.1–0.5 cun. Dolore radiante."],["Tre Stelle","3 aghi in linea, 0.3–0.5 cun. Dolore lineare."],["Fiore di Pruno","4 aghi intorno al centrale. Rinforzo area."]].map(([n,d])=><div key={n} style={{marginBottom:6,fontSize:13,color:"#8a95a0",lineHeight:1.5}}><b style={{color:"#d0d8e0"}}>{n}:</b> {d}</div>)}
+<div style={{marginTop:10,fontSize:12,color:"#8a95a0",borderTop:"1px solid #1e2636",paddingTop:10}}>
+<span style={{color:"#E74C3C",fontWeight:700}}>Eccesso:</span> superficiale, più aghi, breve &nbsp;·&nbsp; <span style={{color:"#3498DB",fontWeight:700}}>Deficit:</span> profondo, meno aghi, lunga</div>
+</div></div>);}
+
+/* ══════ TABLE TAB ══════ */
+function TblTab({data}){const{pts}=data;return(<div style={{paddingBottom:20}}>{CATS.map(cat=>(<div key={cat.k} style={{marginBottom:16}}>
+<div style={{fontSize:12,fontWeight:700,color:cat.c,letterSpacing:2,textTransform:"uppercase",padding:"8px 0",borderBottom:`2px solid ${cat.c}33`,marginBottom:6,fontFamily:"'JetBrains Mono',monospace"}}>{cat.l}</div>
+{cat.ids.map(id=>{const p=pts[id],inf=PI[id];if(!p)return null;return(<div key={id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 12px",background:"#0e1420",borderRadius:8,marginBottom:4,border:"1px solid #151c2a"}}>
+<div style={{fontWeight:600,color:"#c0c8d0",fontSize:13,fontFamily:"'JetBrains Mono',monospace"}}>{inf.s}</div>
+<div style={{display:"flex",gap:16,fontFamily:"'JetBrains Mono',monospace"}}>
+<div style={{textAlign:"right"}}><div style={{color:"#8a95a0",fontSize:13}}>{p.v===0?"—":`${p.v>0?"+":""}${f1(p.v)}`}</div><div style={{color:"#3a4558",fontSize:10}}>{p.v===0?"":"V cm"}</div></div>
+<div style={{textAlign:"right"}}><div style={{color:"#8a95a0",fontSize:13}}>{p.la===0?"—":f1(p.la)}</div><div style={{color:"#3a4558",fontSize:10}}>{p.la===0?"":"L cm"}</div></div>
+</div></div>);})}
+</div>))}</div>);}
+
+/* ══════ EXPORT TAB ══════ */
+function ExpTab({data,pN,setPn,pNo,setPno,x2n,n2p,f2n,selP}){
+const{pts,u,l,h,uh}=data;
+const gen=useCallback(()=>{const now=new Date().toLocaleString("it-IT");let t=`══════════════════════════════════════════\n  SCHEDA – AGOPUNTURA ADDOMINALE\n══════════════════════════════════════════\n\nPaz: ${pN||"___________"}  Data: ${now}\n\n── MISURE ────────────────────────────\n Xif→Omb: ${x2n}cm (8cun→1cun=${f1(u)}cm)\n Omb→Pub: ${n2p}cm (5cun→1cun=${f1(l)}cm)\n Fia→Omb: ${f2n}cm (6cun→1cun=${f1(h)}cm)\n ½cun univ: ${f1(uh)}cm = ${f0(uh)}mm\n\n── DISTANZE ──────────────────────────\n`;for(const cat of CATS){t+=`\n${cat.l}\n`;for(const id of cat.ids){const p=pts[id],inf=PI[id];if(!p)continue;t+=` ${inf.s.padEnd(14)} V:${(p.v===0?"0":`${p.v>0?"+":""}${f1(p.v)}`).padStart(6)}cm L:${(p.la===0?"0":f1(p.la)).padStart(5)}cm\n`;}}if(selP){t+=`\n── PROTOCOLLO ────────────────────────\n ${selP.n} (${selP.ne})\n Punti: ${[...new Set(selP.pts)].map(p=>PI[p].s+(selP.pts.filter(x=>x===p).length>1?" (bil.)":"")).join(", ")}\n Prof: ${selP.dep}\n Funz: ${selP.fn}\n Ind: ${selP.ind}\n Note: ${selP.nt}\n`;}if(pNo){t+=`\n── NOTE ──────────────────────────────\n ${pNo}\n`;}t+=`\n──────────────────────────────────────\n${now}\n`;return t;},[pN,pNo,data,selP,x2n,n2p,f2n]);
+
+const copy=()=>{if(navigator.clipboard){navigator.clipboard.writeText(gen());}else{const ta=document.createElement("textarea");ta.value=gen();document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);}};
+const dl=()=>{const b=new Blob([gen()],{type:"text/plain;charset=utf-8"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`AA_${(pN||"paz").replace(/\s/g,"_")}_${new Date().toISOString().slice(0,10)}.txt`;a.click();URL.revokeObjectURL(u);};
+const share=()=>{if(navigator.share){navigator.share({title:"Scheda Agopuntura",text:gen()}).catch(()=>{});}else{copy();}};
+
+const iS={width:"100%",background:"#181f2c",border:"1.5px solid #202838",borderRadius:10,padding:"12px 14px",color:"#d0d8e0",fontSize:15,fontFamily:"'JetBrains Mono',monospace",outline:"none"};
+
+return(<div style={{paddingBottom:20}}>
+<div style={{marginBottom:14}}><label style={{display:"block",color:"#5a6878",fontSize:11,letterSpacing:1,textTransform:"uppercase",marginBottom:5,fontWeight:600}}>Nome Paziente</label><input value={pN} onChange={e=>setPn(e.target.value)} placeholder="Inserisci nome..." style={iS}/></div>
+<div style={{marginBottom:14}}><label style={{display:"block",color:"#5a6878",fontSize:11,letterSpacing:1,textTransform:"uppercase",marginBottom:5,fontWeight:600}}>Note Cliniche</label><textarea value={pNo} onChange={e=>setPno(e.target.value)} placeholder="Diagnosi, osservazioni..." rows={3} style={{...iS,resize:"vertical"}}/></div>
+{selP&&<div style={{padding:12,background:"#131a28",borderRadius:10,border:"1.5px solid #3498DB33",marginBottom:14,display:"flex",alignItems:"center",gap:10}}><span style={{fontSize:20}}>📋</span><div><div style={{fontSize:13,color:"#3498DB",fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>{selP.n}</div><div style={{fontSize:11,color:"#5a6878"}}>Incluso nella scheda</div></div></div>}
+
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:16}}>
+<button onClick={copy} style={{padding:"14px 8px",background:"#151c2a",border:"1.5px solid #3498DB33",borderRadius:12,color:"#3498DB",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"'JetBrains Mono',monospace"}}>📋 Copia</button>
+<button onClick={share} style={{padding:"14px 8px",background:"#151c2a",border:"1.5px solid #27AE6033",borderRadius:12,color:"#27AE60",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"'JetBrains Mono',monospace"}}>📤 Condividi</button>
+<button onClick={dl} style={{padding:"14px 8px",background:"#3498DB14",border:"1.5px solid #3498DB33",borderRadius:12,color:"#3498DB",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"'JetBrains Mono',monospace"}}>💾 Scarica</button>
+</div>
+<div style={{background:"#080b10",borderRadius:12,padding:14,border:"1.5px solid #181f2c",maxHeight:220,overflow:"auto"}}>
+<div style={{fontSize:10,color:"#4a5568",letterSpacing:1,marginBottom:6,textTransform:"uppercase",fontWeight:600}}>Anteprima</div>
+<pre style={{fontSize:9,color:"#5a6878",fontFamily:"'JetBrains Mono',monospace",whiteSpace:"pre-wrap",lineHeight:1.4,margin:0}}>{gen()}</pre>
+</div></div>);}
+
+/* ══════ MAIN APP ══════ */
+function App(){
+const[x2n,sX]=useState(18),[n2p,sN]=useState(16),[f2n,sF]=useState(15);
+const[sel,sSel]=useState(null),[tab,sTab]=useState("map");
+const[selP,sSelP]=useState(null),[pN,sPn]=useState(""),[pNo,sPno]=useState("");
+const[showMeas,setShowMeas]=useState(false);
+const data=useMemo(()=>calc(x2n,n2p,f2n),[x2n,n2p,f2n]);
+const hl=selP?[...new Set(selP.pts)]:null;
+const scrollRef=useRef(null);
+
+useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},[tab]);
+
+const iS={width:"100%",background:"#181f2c",border:"1.5px solid #252e3e",borderRadius:10,padding:"10px",color:"#d0d8e0",fontSize:18,fontWeight:700,textAlign:"center",fontFamily:"'JetBrains Mono',monospace",outline:"none"};
+
+const tabs=[{k:"map",ic:"🗺️",l:"Mappa"},{k:"proto",ic:"📋",l:"Protocolli"},{k:"table",ic:"📐",l:"Misure"},{k:"exp",ic:"💾",l:"Scheda"}];
+
+return(
+<div style={{height:"100vh",display:"flex",flexDirection:"column",background:"#0a0d14",maxWidth:480,margin:"0 auto"}}>
+{/* HEADER */}
+<div className="safe-top" style={{background:"#0c1018",borderBottom:"1px solid #151c2a",padding:"8px 16px",flexShrink:0}}>
+<div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+<div><div style={{fontSize:16,fontWeight:700,letterSpacing:1.5,color:"#e0e4e8",fontFamily:"'JetBrains Mono',monospace"}}>🐢 Agop. Addominale</div></div>
+<button onClick={()=>setShowMeas(!showMeas)} style={{background:showMeas?"#3498DB18":"#151c2a",border:`1.5px solid ${showMeas?"#3498DB":"#252e3e"}`,borderRadius:10,padding:"6px 12px",color:showMeas?"#3498DB":"#6a7888",fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"'JetBrains Mono',monospace"}}>{showMeas?"▲ Chiudi":"⚙ Misure"}</button>
+</div>
+{/* COLLAPSIBLE MEASUREMENTS */}
+{showMeas&&<div style={{marginTop:10,animation:"fadeUp .2s ease-out"}} className="fade-up">
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+{[[x2n,sX,"Xif→Omb","#E74C3C",8],[n2p,sN,"Omb→Pub","#3498DB",5],[f2n,sF,"Fia→Omb","#E67E22",6]].map(([v,set,lb,co,cu])=>(
+<div key={lb}><label style={{display:"block",color:"#5a6878",fontSize:9,marginBottom:3,textTransform:"uppercase",fontWeight:600,letterSpacing:.5}}>{lb}</label>
+<input type="number" step="0.1" min="5" max="40" value={v} onChange={e=>set(parseFloat(e.target.value)||0)} style={iS}/>
+<div style={{color:co,fontSize:9,marginTop:2,textAlign:"center",fontFamily:"'JetBrains Mono',monospace"}}>{cu}cun → {f1(v/cu)}cm</div></div>))}
+</div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginTop:8,padding:"8px",background:"#080b10",borderRadius:8}}>
+{[["1cun↑",data.u,"#E74C3C"],["1cun↓",data.l,"#3498DB"],["1cun→",data.h,"#E67E22"],["½cun",data.uh,"#8E44AD"]].map(([lb,v,co])=>(
+<div key={lb} style={{textAlign:"center"}}><div style={{color:co,fontSize:16,fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>{f1(v)}</div><div style={{color:"#3a4558",fontSize:8}}>{f0(v)}mm</div><div style={{color:"#2a3548",fontSize:8}}>{lb}</div></div>))}
+</div>
+</div>}
+</div>
+
+{/* SCROLLABLE CONTENT */}
+<div ref={scrollRef} style={{flex:1,overflow:"auto",padding:"12px 14px",WebkitOverflowScrolling:"touch"}}>
+{tab==="map"&&<>
+<MMap data={data} sel={sel} onSel={sSel} hl={hl}/>
+{!sel&&<div style={{textAlign:"center",padding:"14px",color:"#3a4558",fontSize:13}}>Tocca un punto sulla mappa</div>}
+{selP&&<div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 14px",background:"#131a28",borderRadius:10,border:"1.5px solid #3498DB33",marginTop:8,marginBottom:4}}><span style={{fontSize:11,color:"#3498DB",fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>📋 {selP.n}</span><span style={{fontSize:10,color:"#4a5568"}}>({[...new Set(selP.pts)].length} punti)</span></div>}
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:5,marginTop:8,padding:10,background:"#0c1018",borderRadius:10}}>
+{CATS.map(c=><div key={c.k} style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:8,height:8,borderRadius:"50%",background:c.c,flexShrink:0}}/><span style={{fontSize:10,color:"#5a6878"}}>{c.l}</span></div>)}
+</div>
+</>}
+{tab==="proto"&&<ProtoTab onSel={sSelP} selP={selP}/>}
+{tab==="table"&&<TblTab data={data}/>}
+{tab==="exp"&&<ExpTab data={data} pN={pN} setPn={sPn} pNo={pNo} setPno={sPno} x2n={x2n} n2p={n2p} f2n={f2n} selP={selP}/>}
+</div>
+
+{/* BOTTOM NAV */}
+<div className="safe-bottom" style={{display:"flex",background:"#0c1018",borderTop:"1px solid #151c2a",flexShrink:0}}>
+{tabs.map(t=>(
+<button key={t.k} onClick={()=>sTab(t.k)} style={{flex:1,padding:"10px 4px 8px",background:"transparent",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:2,opacity:tab===t.k?1:0.45,transition:"opacity .15s"}}>
+<span style={{fontSize:20}}>{t.ic}</span>
+<span style={{fontSize:9,color:tab===t.k?"#3498DB":"#6a7888",fontWeight:tab===t.k?700:400,fontFamily:"'JetBrains Mono',monospace",letterSpacing:.5}}>{t.l}</span>
+{tab===t.k&&<div style={{width:20,height:2.5,borderRadius:2,background:"#3498DB",marginTop:1}}/>}
+</button>
+))}
+</div>
+
+{/* POINT DETAIL SHEET */}
+<PtSheet pid={sel} data={data} onClose={()=>sSel(null)}/>
+</div>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+<script>
+// PWA: Register Service Worker for offline support
+if('serviceWorker' in navigator){
+const swCode=`
+const CACHE='agopuntura-v2';
+const URLS=['https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js','https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js','https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js','https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(URLS)).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(cache=>cache.put(e.request,c));}return res;}).catch(()=>new Response('Offline',{status:503}))));});
+`;
+const blob=new Blob([swCode],{type:'application/javascript'});
+navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+// PWA: Manifest
+const manifest={name:"Agopuntura Addominale",short_name:"AgopunturaAA",start_url:".",display:"standalone",background_color:"#0a0d14",theme_color:"#0a0d14",icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%230a0d14' width='512' height='512' rx='100'/><text x='256' y='350' font-size='280' text-anchor='middle'>🐢</text></svg>",sizes:"512x512",type:"image/svg+xml"}]};
+const mBlob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+const mUrl=URL.createObjectURL(mBlob);
+const link=document.createElement('link');link.rel='manifest';link.href=mUrl;document.head.appendChild(link);
+</script>
+</body>
+</html>
